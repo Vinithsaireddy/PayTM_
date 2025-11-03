@@ -50,7 +50,7 @@ const FriendsSection = ({ onSuccess }: FriendsSectionProps) => {
     const token = localStorage.getItem("token");
     if (!token) return;
     try {
-      const response = await fetch("http://localhost:4000/api/transactions/history", {
+      const response = await fetch("https://paytm-backend-oewh.onrender.com/api/transactions/history", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -133,7 +133,7 @@ const FriendsSection = ({ onSuccess }: FriendsSectionProps) => {
     const token = localStorage.getItem("token");
 
     try {
-      const response = await fetch("http://localhost:4000/api/transactions/send", {
+      const response = await fetch("https://paytm-backend-oewh.onrender.com/api/transactions/send", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

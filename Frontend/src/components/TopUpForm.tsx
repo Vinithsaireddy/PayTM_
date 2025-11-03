@@ -61,7 +61,7 @@ const TopUpForm = ({ onSuccess, currentBalance }: TopUpFormProps) => {
     const token = localStorage.getItem("token");
 
     try {
-      const response = await fetch("http://localhost:4000/api/transactions/topup", {
+      const response = await fetch("https://paytm-backend-oewh.onrender.com/api/transactions/topup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

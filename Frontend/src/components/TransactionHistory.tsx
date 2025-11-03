@@ -21,7 +21,7 @@ const TransactionHistory = () => {
     const fetchHistory = async () => {
       const token = localStorage.getItem("token");
       try {
-        const response = await fetch("http://localhost:4000/api/transactions/history", {
+        const response = await fetch("https://paytm-backend-oewh.onrender.com/api/transactions/history", {
           headers: { Authorization: `Bearer ${token}` },
         });
 

@@ -42,7 +42,7 @@ const SendMoneyForm = ({ onSuccess }: SendMoneyFormProps) => {
     const token = localStorage.getItem("token");
 
     try {
-      const response = await fetch("http://localhost:4000/api/transactions/send", {
+      const response = await fetch("https://paytm-backend-oewh.onrender.com/api/transactions/send", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -46,7 +46,7 @@ const Dashboard = () => {
     }
 
     try {
-      const response = await fetch("http://localhost:4000/api/transactions/", {
+      const response = await fetch("https://paytm-backend-oewh.onrender.com/api/transactions/", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
