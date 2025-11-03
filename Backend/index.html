@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paytam - Demo Frontend</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #4facfe, #00f2fe);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      color: #fff;
+    }
+    .container {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+      width: 300px;
+      text-align: center;
+      animation: fadeIn 1s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border: none;
+      border-radius: 8px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background: #00e1ff;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #008cff; }
+    #notifications {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      padding: 10px;
+      background: #00000080;
+      border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="notifications"></div>
+
+  <div class="container" id="auth">
+    <h2>Paytam Login / Signup</h2>
+    <input id="email" type="email" placeholder="Email" />
+    <input id="password" type="password" placeholder="Password" />
+    <div id="pin-container" style="display:none;">
+      <input id="pin" type="password" placeholder="4-digit PIN" maxlength="4" />
+    </div>
+    <button onclick="login()">Login</button>
+    <button onclick="toggleSignup()">Signup</button>
+    <button id="signup-btn" style="display:none;" onclick="signup()">Confirm Signup</button>
+  </div>
+
+  <div class="container" id="dashboard" style="display:none;">
+    <h2>Dashboard</h2>
+    <p id="balance">Balance: ₹0</p>
+    <input id="receiverEmail" placeholder="Receiver Email" />
+    <input id="amount" type="number" placeholder="Amount" />
+    <button onclick="sendMoney()">Send Money</button>
+    <button onclick="getBalance()">Check Balance</button>
+    <button onclick="getHistory()">View History</button>
+    <div id="history"></div>
+  </div>
+
+  <script>
+    const API = "http://localhost:4000";
+    let token = "";
+    let signupMode = false;
+
+    function notify(msg) {
+      const n = document.getElementById("notifications");
+      n.innerText = msg;
+      n.style.display = "block";
+      setTimeout(() => n.style.display = "none", 3000);
+    }
+
+    // toggle between login and signup
+    function toggleSignup() {
+      signupMode = !signupMode;
+      document.getElementById("pin-container").style.display = signupMode ? "block" : "none";
+      document.getElementById("signup-btn").style.display = signupMode ? "block" : "none";
+      notify(signupMode ? "Enter your 4-digit PIN to sign up" : "Switched to Login");
+    }
+
+    async function signup() {
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+      const pin = pinInput.value.trim();
+      if (!email || !password || pin.length !== 4) return notify("Please fill all fields");
+      const res = await fetch(`${API}/api/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, pin })
+      });
+      const data = await res.json();
+      notify(data.message || "Signup successful!");
+      signupMode = false;
+      document.getElementById("pin-container").style.display = "none";
+      document.getElementById("signup-btn").style.display = "none";
+    }
+
+    async function login() {
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+      const res = await fetch(`${API}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.token) {
+        token = data.token;
+        notify("Login successful!");
+        document.getElementById("auth").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+      } else notify(data.message || "Login failed");
+    }
+
+    async function getBalance() {
+      const pin = prompt("Enter your 4-digit PIN:");
+      if (!pin || pin.length !== 4) return notify("Invalid PIN");
+      const res = await fetch(`${API}/api/user/balance`, {
+        headers: { "Authorization": `Bearer ${token}`, "x-pin": pin }
+      });
+      const data = await res.json();
+      document.getElementById("balance").innerText = `Balance: ₹${data.balance || 0}`;
+      notify("Balance fetched successfully");
+    }
+
+    async function sendMoney() {
+      const receiver = receiverEmail.value.trim();
+      const amount = amountInput.value.trim();
+      if (!receiver || !amount) return notify("Enter receiver and amount");
+      const pin = prompt("Enter your 4-digit PIN to confirm transaction:");
+      if (!pin || pin.length !== 4) return notify("Invalid PIN");
+      const res = await fetch(`${API}/api/transactions/send`, {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json", 
+          "Authorization": `Bearer ${token}` 
+        },
+        body: JSON.stringify({ receiver, amount, pin })
+      });
+      const data = await res.json();
+      notify(data.message || "Transaction complete");
+      getBalance();
+    }
+
+    async function getHistory() {
+      const pin = prompt("Enter your 4-digit PIN to view history:");
+      if (!pin || pin.length !== 4) return notify("Invalid PIN");
+      const res = await fetch(`${API}/api/transactions/history`, {
+        headers: { "Authorization": `Bearer ${token}`, "x-pin": pin }
+      });
+      const data = await res.json();
+      document.getElementById("history").innerHTML = 
+        "<h4>Transaction History</h4>" + 
+        data.map(t => `<p>${t.type}: ₹${t.amount} ${t.receiverEmail ? `to ${t.receiverEmail}` : ''}</p>`).join("");
+      notify("History loaded");
+    }
+
+    // cache elements
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const pinInput = document.getElementById("pin");
+    const receiverEmail = document.getElementById("receiverEmail");
+    const amountInput = document.getElementById("amount");
+  </script>
+</body>
+</html>
